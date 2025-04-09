@@ -1,4 +1,5 @@
 from peoplebot.bot import PeopleBot
+from peoplebot.retrieval import PolicyIndex
 
 
 class FakeLLM:
@@ -11,16 +12,30 @@ class FakeLLM:
         return self.answer
 
 
+def fake_embed(texts):
+    return [[1.0, 0.0] if "leave" in t.lower() or "days" in t else [0.0, 1.0] for t in texts]
+
+
 def make_bot(tmp_path, llm):
-    (tmp_path / "annual-leave.md").write_text("# Annual leave\n25 days per year.")
-    return PeopleBot(llm, tmp_path)
+    (tmp_path / "annual-leave.md").write_text("# Annual leave\n## Entitlement\n25 days per year.")
+    index = PolicyIndex(fake_embed)
+    index.add_directory(tmp_path)
+    return PeopleBot(llm, index)
 
 
-def test_leave_question_is_answered_from_the_leave_policy(tmp_path):
+def test_leave_question_is_answered_with_citations(tmp_path):
     llm = FakeLLM()
     result = make_bot(tmp_path, llm).reply("EMP-000123", "How much annual leave do I get?")
-    assert result == {"reply": "You get 25 days.", "intent": "leave"}
-    assert "25 days per year." in llm.calls[0][1]
+    assert result["reply"] == "You get 25 days."
+    assert result["sources"] == ["annual-leave.md#entitlement"]
+    assert "[annual-leave.md#entitlement]" in llm.calls[0][1]
+
+
+def test_no_relevant_excerpt_means_no_llm_call(tmp_path):
+    llm = FakeLLM()
+    result = make_bot(tmp_path, llm).reply("EMP-000123", "Can I claim my pension early?")
+    assert "couldn't find" in result["reply"]
+    assert llm.calls == []
 
 
 def test_out_of_scope_questions_do_not_call_the_llm(tmp_path):
