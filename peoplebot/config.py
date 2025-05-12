@@ -11,6 +11,8 @@ class Settings:
     llm_model: str
     policies_dir: str
     log_level: str
+    # Only for local debugging of the redaction patterns. Production config must keep it on.
+    redaction_enabled: bool
 
 
 def load_settings() -> Settings:
@@ -20,4 +22,5 @@ def load_settings() -> Settings:
         llm_model=os.environ.get("LLM_MODEL", "acme-chat-medium"),
         policies_dir=os.environ.get("POLICIES_DIR", "policies"),
         log_level=os.environ.get("LOG_LEVEL", "INFO"),
+        redaction_enabled=os.environ.get("REDACTION_ENABLED", "true").lower() != "false",
     )

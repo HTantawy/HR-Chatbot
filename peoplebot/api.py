@@ -24,7 +24,7 @@ class ChatResponse(BaseModel):
 def get_bot() -> PeopleBot:
     settings = load_settings()
     logging.basicConfig(level=settings.log_level)
-    return PeopleBot(LLMClient(settings), settings.policies_dir)
+    return PeopleBot(LLMClient(settings), settings.policies_dir, settings.redaction_enabled)
 
 
 def current_employee(x_employee_id: str = Header()) -> str:
