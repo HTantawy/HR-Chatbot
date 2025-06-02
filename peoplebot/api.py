@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from peoplebot.bot import PeopleBot
 from peoplebot.config import load_settings
 from peoplebot.llm_client import LLMClient
+from peoplebot.servicenow_client import ServiceNowClient
 
 
 class ChatRequest(BaseModel):
@@ -24,7 +25,7 @@ class ChatResponse(BaseModel):
 def get_bot() -> PeopleBot:
     settings = load_settings()
     logging.basicConfig(level=settings.log_level)
-    return PeopleBot(LLMClient(settings), settings.policies_dir)
+    return PeopleBot(LLMClient(settings), settings.policies_dir, ServiceNowClient(settings))
 
 
 def current_employee(x_employee_id: str = Header()) -> str:
