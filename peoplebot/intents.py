@@ -1,6 +1,14 @@
 """Keyword-based intent detection: cheap, fast and predictable, good enough for the first release."""
 
+# Checked in order: "leave_balance" must come before "leave", because balance questions also
+# mention leave ("how much annual leave do I have left?").
 INTENT_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "leave_balance": (
+        "days left",
+        "days remaining",
+        "have left",
+        "leave balance",
+    ),
     "leave": ("annual leave", "holiday", "vacation", "time off", "day off", "days off"),
     "expenses": ("expense", "receipt", "claim", "mileage", "reimburse"),
     "benefits": ("pension", "health insurance", "benefit", "cycle to work"),

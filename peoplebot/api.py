@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from peoplebot.bot import PeopleBot
 from peoplebot.config import load_settings
+from peoplebot.hris_client import HRISClient
 from peoplebot.llm_client import LLMClient
 
 
@@ -24,7 +25,7 @@ class ChatResponse(BaseModel):
 def get_bot() -> PeopleBot:
     settings = load_settings()
     logging.basicConfig(level=settings.log_level)
-    return PeopleBot(LLMClient(settings), settings.policies_dir)
+    return PeopleBot(LLMClient(settings), settings.policies_dir, HRISClient(settings))
 
 
 def current_employee(x_employee_id: str = Header()) -> str:

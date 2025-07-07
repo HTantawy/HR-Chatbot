@@ -1,0 +1,55 @@
+"""Client for the HR system (HRIS) leave API: GET /v1/employees/{id}/leave-balance.
+
+Retries failed requests up to 3 times with a short backoff.
+"""
+
+import time
+from dataclasses import dataclass
+
+import httpx
+
+from peoplebot.config import Settings
+
+MAX_ATTEMPTS = 3
+BACKOFF_S = (0.5, 1.0)  # wait before attempt 2, and before attempt 3
+
+
+@dataclass(frozen=True)
+class LeaveBalance:
+    remaining_days: float
+    as_of: str  # date of the HR system's last sync (YYYY-MM-DD)
+
+
+class HRISUnavailable(RuntimeError):
+    """The HR system did not answer successfully."""
+
+
+
+class HRISClient:
+    def __init__(
+        self,
+        settings: Settings,
+        http: httpx.Client | None = None,
+        sleep=time.sleep,
+    ) -> None:
+        self._token = settings.hris_api_token
+        self._http = http or httpx.Client(
+            base_url=settings.hris_base_url, timeout=settings.hris_timeout_s
+        )
+        self._sleep = sleep
+
+    def get_leave_balance(self, employee_id: str) -> LeaveBalance:
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            try:
+                response = self._http.get(
+                    f"/v1/employees/{employee_id}/leave-balance",
+                    headers={"Authorization": f"Bearer {self._token}"},
+                )
+            except httpx.TimeoutException:
+                response = None
+            if response is not None and response.status_code == 200:
+                data = response.json()
+                return LeaveBalance(data["annual_leave_remaining"], data["as_of"])
+            if attempt < MAX_ATTEMPTS:
+                self._sleep(BACKOFF_S[attempt - 1])
+        raise HRISUnavailable(f"HRIS unavailable after {MAX_ATTEMPTS} attempts")

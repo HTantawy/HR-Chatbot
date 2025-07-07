@@ -11,6 +11,9 @@ class Settings:
     llm_model: str
     policies_dir: str
     log_level: str
+    hris_base_url: str
+    hris_api_token: str
+    hris_timeout_s: float
 
 
 def load_settings() -> Settings:
@@ -20,4 +23,8 @@ def load_settings() -> Settings:
         llm_model=os.environ.get("LLM_MODEL", "acme-chat-medium"),
         policies_dir=os.environ.get("POLICIES_DIR", "policies"),
         log_level=os.environ.get("LOG_LEVEL", "INFO"),
+        hris_base_url=os.environ.get("HRIS_BASE_URL", "https://hris.acme.example"),
+        # Service account token from the secret store; required for leave balance questions.
+        hris_api_token=os.environ.get("HRIS_API_TOKEN", ""),
+        hris_timeout_s=float(os.environ.get("HRIS_TIMEOUT_S", "5")),
     )
