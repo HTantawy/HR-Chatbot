@@ -3,11 +3,12 @@
 import logging
 from pathlib import Path
 
-from peoplebot.hris_client import HRISUnavailable
+from peoplebot.hris_client import EmployeeNotFound, HRISUnavailable
 from peoplebot.intents import classify
 from peoplebot.prompts import (
     HRIS_UNAVAILABLE_REPLY,
     LEAVE_BALANCE_REPLY,
+    NO_LEAVE_RECORD_REPLY,
     OUT_OF_SCOPE_REPLY,
     SYSTEM_PROMPT,
 )
@@ -43,6 +44,8 @@ class PeopleBot:
         # own balance.
         try:
             balance = self._hris.get_leave_balance(employee_id)
+        except EmployeeNotFound:
+            return {"reply": NO_LEAVE_RECORD_REPLY, "intent": "leave_balance"}
         except HRISUnavailable:
             logger.warning("hris_unavailable")
             return {"reply": HRIS_UNAVAILABLE_REPLY, "intent": "leave_balance"}

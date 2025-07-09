@@ -19,3 +19,8 @@ HRIS_UNAVAILABLE_REPLY = (
     "I can't reach the HR system right now. Please try again in a few minutes, or check your "
     "balance in the HR portal."
 )
+
+NO_LEAVE_RECORD_REPLY = (
+    "I couldn't find a leave record for you. Leave balances are only available for permanent "
+    "employees; contractors should ask their agency."
+)

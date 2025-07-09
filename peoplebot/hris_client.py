@@ -1,6 +1,6 @@
 """Client for the HR system (HRIS) leave API: GET /v1/employees/{id}/leave-balance.
 
-Retries failed requests up to 3 times with a short backoff.
+Retries transient failures (timeouts, 5xx) and fails fast on client errors (4xx).
 """
 
 import time
@@ -23,6 +23,9 @@ class LeaveBalance:
 class HRISUnavailable(RuntimeError):
     """The HR system did not answer successfully."""
 
+
+class EmployeeNotFound(RuntimeError):
+    """404: no leave record for this employee (contractors have none)."""
 
 
 class HRISClient:
@@ -47,9 +50,15 @@ class HRISClient:
                 )
             except httpx.TimeoutException:
                 response = None
-            if response is not None and response.status_code == 200:
-                data = response.json()
-                return LeaveBalance(data["annual_leave_remaining"], data["as_of"])
+            if response is not None:
+                if response.status_code == 200:
+                    data = response.json()
+                    return LeaveBalance(data["annual_leave_remaining"], data["as_of"])
+                if response.status_code == 404:
+                    raise EmployeeNotFound(employee_id)
+                if response.status_code < 500:
+                    # Other 4xx (expired token, bad id, 429) will not succeed on a retry.
+                    raise HRISUnavailable(f"HRIS returned {response.status_code}")
             if attempt < MAX_ATTEMPTS:
                 self._sleep(BACKOFF_S[attempt - 1])
         raise HRISUnavailable(f"HRIS unavailable after {MAX_ATTEMPTS} attempts")
