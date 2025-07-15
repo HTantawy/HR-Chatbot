@@ -1,6 +1,7 @@
 """Client for the HR system (HRIS) leave API: GET /v1/employees/{id}/leave-balance.
 
-Retries transient failures (timeouts, 5xx) and fails fast on client errors (4xx).
+Retries transient failures (timeouts, 5xx), fails fast on client errors (4xx) and caches balances
+for HRIS_CACHE_TTL_S seconds.
 """
 
 import time
@@ -34,14 +35,29 @@ class HRISClient:
         settings: Settings,
         http: httpx.Client | None = None,
         sleep=time.sleep,
+        clock=time.monotonic,
     ) -> None:
         self._token = settings.hris_api_token
         self._http = http or httpx.Client(
             base_url=settings.hris_base_url, timeout=settings.hris_timeout_s
         )
+        # The HR system allows 100 requests/min per client and balances only change when leave
+        # approvals sync overnight, so a short in-process cache is safe. It is per instance and
+        # is lost on restart, which is fine.
+        self._cache_ttl_s = settings.hris_cache_ttl_s
+        self._cache: dict[str, tuple[float, LeaveBalance]] = {}
         self._sleep = sleep
+        self._clock = clock
 
     def get_leave_balance(self, employee_id: str) -> LeaveBalance:
+        cached = self._cache.get(employee_id)
+        if cached is not None and self._clock() - cached[0] < self._cache_ttl_s:
+            return cached[1]
+        balance = self._fetch(employee_id)
+        self._cache[employee_id] = (self._clock(), balance)
+        return balance
+
+    def _fetch(self, employee_id: str) -> LeaveBalance:
         for attempt in range(1, MAX_ATTEMPTS + 1):
             try:
                 response = self._http.get(

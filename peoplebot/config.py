@@ -14,6 +14,7 @@ class Settings:
     hris_base_url: str
     hris_api_token: str
     hris_timeout_s: float
+    hris_cache_ttl_s: float
 
 
 def load_settings() -> Settings:
@@ -27,4 +28,5 @@ def load_settings() -> Settings:
         # Service account token from the secret store; required for leave balance questions.
         hris_api_token=os.environ.get("HRIS_API_TOKEN", ""),
         hris_timeout_s=float(os.environ.get("HRIS_TIMEOUT_S", "5")),
+        hris_cache_ttl_s=float(os.environ.get("HRIS_CACHE_TTL_S", "900")),
     )
